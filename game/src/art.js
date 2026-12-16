@@ -1,4 +1,4 @@
-// Twin Atelier's six illustrated scenes, drawn entirely with canvas shapes —
+// Twin Atelier's eight illustrated scenes, drawn entirely with canvas shapes —
 // no image assets, so the game is fully offline and every picture is crisp.
 //
 // Each scene is authored once in a 580x492 local space. draw(g, alt) paints
@@ -1012,6 +1012,353 @@ function drawBakery(g, alt) {
   for (let i = 0; i < 9; i++) line(g, i * 72, 492, i * 72 + 40, 438, 'rgba(90,58,32,0.35)', 3);
 }
 
+// ---------- scene 7: the aquarium ----------
+
+function fishShape(g, x, y, s, body, fin, flip = 1) {
+  ell(g, x, y, 30 * s, 16 * s, body);
+  poly(g, [[x - 26 * s * flip, y], [x - 46 * s * flip, y - 16 * s], [x - 46 * s * flip, y + 16 * s]], fin);
+  poly(g, [[x - 2 * s, y - 13 * s], [x + 8 * s, y - 26 * s], [x + 14 * s, y - 11 * s]], fin);
+  circ(g, x + 17 * s * flip, y - 3 * s, 3.4 * s, '#17303e');
+  g.beginPath();
+  g.arc(x + 6 * s * flip, y, 11 * s, -1.1, 1.1);
+  g.strokeStyle = 'rgba(23,48,62,0.45)';
+  g.lineWidth = 2.4 * s;
+  g.stroke();
+}
+
+function drawAquarium(g, alt) {
+  const d = (id) => alt.has(id);
+  rect(g, 0, 0, 580, 492, grad(g, 0, 0, 0, 492, [[0, '#2e7fa8'], [0.45, '#1d5f86'], [1, '#123c5c']]));
+  // sun rays slanting down through the water
+  g.fillStyle = 'rgba(190,235,255,0.13)';
+  for (const [x, w] of [[70, 46], [190, 30], [330, 58], [470, 34]]) {
+    poly(g, [[x, 0], [x + w, 0], [x + w + 90, 380], [x + 40, 380]], 'rgba(190,235,255,0.10)');
+  }
+  // drifting plankton sparkle
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 83) % 566 + 7;
+    const y = (i * 57) % 420 + 14;
+    circ(g, x, y, 1.6, 'rgba(220,245,255,0.5)');
+  }
+  // distant reef silhouettes
+  poly(g, [[0, 492], [0, 380], [90, 340], [180, 392], [260, 492]], 'rgba(16,58,84,0.75)');
+  poly(g, [[580, 492], [580, 366], [492, 330], [410, 396], [360, 492]], 'rgba(16,58,84,0.65)');
+  // sandy floor
+  poly(g, [[0, 492], [0, 448], [150, 432], [330, 444], [470, 430], [580, 446], [580, 492]], '#e6cf9e');
+  poly(g, [[0, 492], [0, 466], [200, 454], [420, 462], [580, 452], [580, 492]], '#d9bd83');
+  for (let i = 0; i < 22; i++) ell(g, (i * 61) % 566 + 8, 458 + ((i * 29) % 26), 7, 2.4, 'rgba(160,128,74,0.5)');
+
+  // sea turtle cruising top-left; its shell is repainted in the twin
+  const shell = d('turtle') ? '#7a5fa8' : '#3e8e6e';
+  ell(g, 118, 128, 30, 11, '#57a887', 0.5);
+  ell(g, 196, 128, 30, 11, '#57a887', -0.5);
+  ell(g, 157, 118, 52, 34, shell);
+  ell(g, 157, 112, 40, 25, d('turtle') ? '#9378c4' : '#55b08a');
+  for (const [x, y] of [[132, 104], [160, 96], [184, 108], [146, 124], [174, 126]]) {
+    poly(g, [[x, y - 9], [x + 9, y], [x, y + 9], [x - 9, y]], 'rgba(20,60,44,0.35)');
+  }
+  circ(g, 216, 108, 15, '#6fc49b');
+  circ(g, 221, 104, 3, '#17303e');
+  ell(g, 108, 148, 24, 9, '#4c9a78', -0.4);
+
+  // jellyfish, top right — gone in the twin
+  if (!d('jelly')) {
+    glow(g, 472, 104, 58, 'rgba(255,170,220,0.45)');
+    g.beginPath();
+    g.arc(472, 108, 34, Math.PI, 0);
+    g.fillStyle = 'rgba(255,158,205,0.9)';
+    g.fill();
+    ell(g, 472, 108, 34, 9, '#ff8fc0');
+    circ(g, 458, 88, 5, 'rgba(255,255,255,0.75)');
+    circ(g, 484, 80, 4, 'rgba(255,255,255,0.6)');
+    for (let i = 0; i < 5; i++) {
+      const x = 448 + i * 12;
+      g.beginPath();
+      g.moveTo(x, 112);
+      g.bezierCurveTo(x - 8, 136, x + 8, 152, x - 4, 178);
+      g.strokeStyle = 'rgba(255,158,205,0.85)';
+      g.lineWidth = 4;
+      g.lineCap = 'round';
+      g.stroke();
+    }
+  }
+
+  // a school of little fish; one straggler is missing in the twin
+  const school = [[352, 74], [388, 92], [420, 70], [378, 122], [414, 116], [446, 96]];
+  school.forEach(([x, y], i) => {
+    if (i === 1 && d('school')) return;
+    fishShape(g, x, y, 0.42, i % 2 ? '#ffd166' : '#7fd1c0', '#e8835a');
+  });
+  // the big resident fish, centre stage
+  fishShape(g, 292, 216, 1.25, d('bigfish') ? '#9b6dd6' : '#ff8c5a', d('bigfish') ? '#6e4aa8' : '#d7263d');
+  for (const dx of [-8, 8, 24]) {
+    g.beginPath();
+    g.arc(292 + dx * 1.25, 216, 15, -1.15, 1.15);
+    g.strokeStyle = 'rgba(255,255,255,0.55)';
+    g.lineWidth = 5;
+    g.stroke();
+  }
+  fishShape(g, 96, 252, 0.7, '#ffd166', '#e4572e', -1);
+  fishShape(g, 492, 258, 0.62, '#7fd1c0', '#1d7874');
+
+  // bubble column rising from the reef, right side
+  if (!d('bubbles')) {
+    for (let i = 0; i < 7; i++) {
+      const x = 524 + Math.sin(i * 1.7) * 9;
+      const y = 392 - i * 34;
+      g.beginPath();
+      g.arc(x, y, 5 + (i % 3) * 2.2, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(225,248,255,0.9)';
+      g.lineWidth = 2;
+      g.stroke();
+      circ(g, x - 2, y - 2, 1.8, 'rgba(255,255,255,0.9)');
+    }
+  }
+
+  // coral garden, front left
+  const coral = d('coral') ? '#57b8d6' : '#ff7d9c';
+  for (const [x, h, w] of [[52, 74, 13], [78, 98, 15], [104, 62, 11]]) {
+    rr(g, x - w / 2, 452 - h, w, h, w / 2, coral);
+    circ(g, x, 452 - h, w * 0.62, coral);
+    circ(g, x - w * 0.8, 452 - h * 0.62, w * 0.45, coral);
+    circ(g, x + w * 0.8, 452 - h * 0.45, w * 0.45, coral);
+  }
+  for (const [x, y] of [[44, 462], [96, 470], [128, 460]]) {
+    ell(g, x, y, 15, 9, '#ffb3c6');
+    ell(g, x, y - 4, 9, 6, '#ff8fab');
+  }
+  // seaweed fronds; the tall middle one is cropped in the twin
+  function weed(x, h, col) {
+    g.beginPath();
+    g.moveTo(x, 458);
+    g.bezierCurveTo(x - 14, 458 - h * 0.4, x + 14, 458 - h * 0.7, x - 4, 458 - h);
+    g.strokeStyle = col;
+    g.lineWidth = 9;
+    g.lineCap = 'round';
+    g.stroke();
+  }
+  weed(178, 92, '#2c8a5e');
+  weed(206, d('weed') ? 44 : 122, '#37a86e');
+  weed(234, 80, '#2c8a5e');
+  weed(420, 96, '#37a86e');
+  weed(448, 70, '#2c8a5e');
+
+  // treasure chest, front right — open and glittering, or shut in the twin
+  rect(g, 452, 428, 86, 40, '#7a4a2a');
+  rect(g, 452, 428, 86, 10, '#96603a');
+  for (const x of [464, 495, 526]) rect(g, x, 428, 7, 40, '#5e3a20');
+  if (d('chest')) {
+    g.beginPath();
+    g.arc(495, 428, 43, Math.PI, 0);
+    g.fillStyle = '#8a5632';
+    g.fill();
+    rect(g, 486, 414, 18, 20, '#f2b33d');
+    circ(g, 495, 424, 4, '#7a4a2a');
+  } else {
+    g.save();
+    g.translate(452, 428);
+    g.rotate(-0.62);
+    g.beginPath();
+    g.arc(43, 0, 43, Math.PI, 0);
+    g.fillStyle = '#8a5632';
+    g.fill();
+    g.restore();
+    glow(g, 495, 420, 46, 'rgba(255,220,130,0.65)');
+    for (const [x, y, c] of [[468, 424, '#ffd166'], [488, 416, '#ff8fab'], [508, 422, '#7fd1c0'], [522, 428, '#ffd166'], [478, 430, '#c39bff']]) {
+      circ(g, x, y, 7, c);
+    }
+    star(g, 495, 402, 9, '#ffe9a8');
+  }
+  // clam with its pearl, centre floor
+  ell(g, 330, 466, 30, 13, '#b089c9');
+  g.beginPath();
+  g.arc(330, 462, 29, Math.PI * 1.08, Math.PI * 1.92);
+  g.fillStyle = '#c9a6dd';
+  g.fill();
+  if (!d('pearl')) {
+    glow(g, 330, 448, 26, 'rgba(255,240,250,0.7)');
+    circ(g, 330, 450, 9, '#fff5f8');
+    circ(g, 327, 447, 3, '#ffffff');
+  }
+  // starfish and shells
+  if (!d('starfish')) star(g, 138, 466, 17, '#ff9e57');
+  ell(g, 262, 474, 12, 7, '#f4c6d8');
+  ell(g, 392, 472, 10, 6, '#f7e3b0');
+  // the aquarium cat, in its diving helmet, watching the fish
+  if (!d('cat')) {
+    cat(g, 250, 452, 0.95, '#3a4a5e');
+    g.beginPath();
+    g.arc(263, 442, 17, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(200,240,255,0.28)';
+    g.fill();
+    g.strokeStyle = '#c9a45c';
+    g.lineWidth = 3.5;
+    g.stroke();
+    circ(g, 256, 434, 4, 'rgba(255,255,255,0.85)');
+  }
+}
+
+// ---------- scene 8: the fairground ----------
+
+function drawFairground(g, alt) {
+  const d = (id) => alt.has(id);
+  rect(g, 0, 0, 580, 492, grad(g, 0, 0, 0, 492, [[0, '#2e2a5e'], [0.5, '#7a4470'], [0.78, '#d97b5a'], [1, '#8a5a4a']]));
+  for (let i = 0; i < 26; i++) {
+    circ(g, (i * 97) % 566 + 7, (i * 43) % 150 + 10, 1.7, 'rgba(255,240,210,0.8)');
+  }
+  if (!d('star')) star(g, 66, 58, 10, '#ffe9a8');
+  cloud(g, 150, 66, 0.85, 'rgba(90,60,110,0.75)');
+  cloud(g, 516, 44, 0.7, 'rgba(90,60,110,0.7)');
+
+  // ferris wheel, back right
+  const fx = 408;
+  const fy = 196;
+  const fr = 118;
+  line(g, fx - 62, 420, fx, fy, '#3a2c50', 9);
+  line(g, fx + 62, 420, fx, fy, '#3a2c50', 9);
+  g.beginPath();
+  g.arc(fx, fy, fr, 0, Math.PI * 2);
+  g.strokeStyle = '#f2d5a7';
+  g.lineWidth = 5;
+  g.stroke();
+  g.beginPath();
+  g.arc(fx, fy, fr - 26, 0, Math.PI * 2);
+  g.strokeStyle = 'rgba(242,213,167,0.55)';
+  g.lineWidth = 3;
+  g.stroke();
+  const cabinCols = ['#e4572e', '#f2b33d', '#1d7874', '#e87aa1', '#7a5fa8', '#2fbf71', '#d7263d', '#57b8d6'];
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2 - Math.PI / 2;
+    const cx = fx + Math.cos(ang) * fr;
+    const cy = fy + Math.sin(ang) * fr;
+    line(g, fx, fy, cx, cy, 'rgba(242,213,167,0.7)', 3);
+    const col = i === 0 && d('cabin') ? '#2b2135' : cabinCols[i];
+    line(g, cx, cy, cx, cy + 10, '#3a2c50', 3);
+    rr(g, cx - 17, cy + 10, 34, 26, 7, col);
+    rr(g, cx - 17, cy + 10, 34, 9, 4, 'rgba(255,255,255,0.35)');
+    circ(g, cx, cy + 26, 5, '#fff3da');
+  }
+  circ(g, fx, fy, 15, '#f2b33d');
+  star(g, fx, fy, 10, '#e4572e');
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    circ(g, fx + Math.cos(ang) * fr, fy + Math.sin(ang) * fr, 3.4, i % 2 ? '#ffd97a' : '#ff9e7a');
+  }
+
+  // big-top tent, left
+  poly(g, [[18, 420], [58, 268], [238, 268], [278, 420]], '#f4ead8');
+  for (let i = 0; i < 5; i++) {
+    const x0 = 58 + i * 36;
+    poly(g, [[x0 + 8, 420], [x0, 268], [x0 + 18, 268], [x0 + 26, 420]], i % 2 ? '#d7263d' : '#e4572e');
+  }
+  poly(g, [[34, 272], [148, 176], [262, 272]], '#f4ead8');
+  for (let i = 0; i < 6; i++) {
+    const t0 = i / 6;
+    const t1 = (i + 0.5) / 6;
+    poly(g, [
+      [34 + 114 * t0, 272 - 96 * t0], [148, 176],
+      [34 + 114 * t1, 272 - 96 * t1],
+    ], i % 2 ? '#d7263d' : '#e4572e');
+    poly(g, [
+      [262 - 114 * t0, 272 - 96 * t0], [148, 176],
+      [262 - 114 * t1, 272 - 96 * t1],
+    ], i % 2 ? '#e4572e' : '#d7263d');
+  }
+  line(g, 148, 176, 148, 138, '#3a2c28', 4);
+  if (!d('flag')) poly(g, [[148, 138], [182, 146], [148, 156]], '#f2b33d');
+  // tent doorway with warm light and a sign
+  poly(g, [[116, 420], [126, 344], [170, 344], [180, 420]], '#5e3a52');
+  poly(g, [[126, 420], [134, 356], [162, 356], [170, 420]], '#ffd97a');
+  rr(g, 92, 300, 112, 34, 8, '#2b2135');
+  text(g, d('sign') ? 'FARE' : 'FAIR', 148, 318, 24, '#ffd97a');
+  // prize teddy on the counter, gone in the twin
+  rect(g, 30, 404, 84, 16, '#7a4a2a');
+  if (!d('teddy')) {
+    circ(g, 62, 372, 13, '#b07a45');
+    circ(g, 51, 361, 6, '#b07a45');
+    circ(g, 73, 361, 6, '#b07a45');
+    ell(g, 62, 396, 15, 13, '#c98d54');
+    ell(g, 62, 398, 8, 8, '#f0d9b5');
+    circ(g, 57, 370, 2.2, '#2b2135');
+    circ(g, 67, 370, 2.2, '#2b2135');
+    ell(g, 62, 377, 4.5, 3.2, '#f0d9b5');
+  }
+
+  // carousel horses, front right of the tent
+  rect(g, 296, 300, 10, 122, '#8a6a3b');
+  rect(g, 452, 300, 10, 122, '#8a6a3b');
+  poly(g, [[282, 304], [379, 252], [476, 304]], d('canopy') ? '#1d7874' : '#7a5fa8');
+  for (let i = 0; i < 7; i++) circ(g, 296 + i * 28, 304 - Math.abs(i - 3) * -2, 6, i % 2 ? '#ffd97a' : '#ff9e7a');
+  function horse(x, y, col, saddle) {
+    line(g, x, 304, x, y - 16, '#c9a45c', 4);
+    ell(g, x, y, 30, 15, col);
+    poly(g, [[x + 20, y - 8], [x + 38, y - 30], [x + 46, y - 22], [x + 30, y + 2]], col);
+    poly(g, [[x + 24, y - 24], [x + 30, y - 38], [x + 36, y - 26]], saddle);
+    for (const [lx, ly] of [[-20, 22], [-8, 26], [14, 26], [24, 18]]) {
+      line(g, x + lx, y + 10, x + lx + (lx < 0 ? -6 : 6), y + ly + 14, col, 6);
+    }
+    rr(g, x - 13, y - 20, 27, 15, 5, saddle);
+    circ(g, x + 40, y - 26, 2.6, '#2b2135');
+    g.beginPath();
+    g.arc(x - 32, y - 4, 12, Math.PI * 0.5, Math.PI * 1.6);
+    g.strokeStyle = saddle;
+    g.lineWidth = 6;
+    g.stroke();
+  }
+  horse(340, 368, '#f4ead8', '#d7263d');
+  horse(428, 380, d('horse') ? '#57b8d6' : '#e8b4c8', '#1d7874');
+  ell(g, 379, 432, 104, 13, '#5e3a52');
+  ell(g, 379, 428, 104, 12, '#7a4a6e');
+
+  // string lights sagging across the fairground
+  g.beginPath();
+  g.moveTo(6, 226);
+  g.quadraticCurveTo(290, 300, 574, 214);
+  g.strokeStyle = 'rgba(30,22,44,0.85)';
+  g.lineWidth = 2.5;
+  g.stroke();
+  const bulbCols = ['#ffd97a', '#ff9e7a', '#9fe0d0', '#e87aa1'];
+  for (let i = 0; i < 13; i++) {
+    if (i === 6 && d('bulb')) continue;
+    const t = (i + 0.5) / 13;
+    const x = (1 - t) * (1 - t) * 6 + 2 * (1 - t) * t * 290 + t * t * 574;
+    const y = (1 - t) * (1 - t) * 226 + 2 * (1 - t) * t * 300 + t * t * 214;
+    glow(g, x, y + 9, 17, 'rgba(255,210,130,0.45)');
+    ell(g, x, y + 9, 5.5, 7.5, bulbCols[i % 4]);
+  }
+
+  // balloon bunch tied to a post, right edge
+  rect(g, 540, 356, 7, 76, '#3a2c50');
+  const balloons = [[522, 300, '#d7263d'], [548, 282, '#f2b33d'], [566, 308, '#1d7874'], [534, 326, '#e87aa1']];
+  balloons.forEach(([x, y, c], i) => {
+    if (i === 1 && d('balloon')) return;
+    line(g, 543, 360, x, y + 20, 'rgba(255,243,218,0.6)', 1.6);
+    ell(g, x, y, 17, 21, c);
+    ell(g, x - 6, y - 8, 5, 8, 'rgba(255,255,255,0.45)');
+  });
+
+  // popcorn cart, front right
+  rect(g, 486, 414, 76, 42, '#d7263d');
+  rect(g, 492, 420, 64, 20, '#ffe9d6');
+  for (let i = 0; i < 8; i++) circ(g, 498 + i * 8, 424 + (i % 2) * 5, 5, '#fff3da');
+  circ(g, 500, 462, 11, '#2b2135');
+  circ(g, 548, 462, 11, '#2b2135');
+  circ(g, 500, 462, 4, '#c9a45c');
+  circ(g, 548, 462, 4, '#c9a45c');
+  line(g, 524, 414, 524, 372, '#3a2c28', 4);
+  poly(g, [[478, 376], [524, 344], [570, 376]], d('umbrella') ? '#2fbf71' : '#f2b33d');
+  poly(g, [[501, 360], [524, 344], [547, 360], [524, 376]], 'rgba(255,255,255,0.4)');
+
+  // fairground ground + scattered confetti
+  poly(g, [[0, 492], [0, 440], [580, 428], [580, 492]], '#4a3350');
+  for (let i = 0; i < 30; i++) {
+    const x = (i * 71) % 566 + 7;
+    const y = 446 + ((i * 23) % 38);
+    rect(g, x, y, 7, 3, bulbCols[i % 4]);
+  }
+  if (!d('cat')) cat(g, 238, 458, 1, '#241f2e');
+}
+
 // ---------- the catalogue ----------
 
 export const SCENES = [
@@ -1108,6 +1455,40 @@ export const SCENES = [
       { id: 'cups', x: 499, y: 300, r: 26, label: 'a cup left the stack' },
       { id: 'plantflower', x: 102, y: 194, r: 28, label: "the sill plant's flowers fell" },
       { id: 'cat', x: 150, y: 462, r: 28, label: 'the bakery cat padded away' },
+    ],
+  },
+  {
+    id: 'aquarium', name: 'The Aquarium', sub: 'a turtle, a jellyfish & sunken treasure',
+    draw: drawAquarium,
+    diffs: [
+      { id: 'turtle', x: 157, y: 118, r: 42, label: "the turtle's shell changed colour" },
+      { id: 'jelly', x: 472, y: 122, r: 38, label: 'the jellyfish drifted away' },
+      { id: 'school', x: 388, y: 92, r: 24, label: 'a little fish left the school' },
+      { id: 'bigfish', x: 292, y: 216, r: 40, label: 'the big fish changed colour' },
+      { id: 'bubbles', x: 524, y: 300, r: 34, label: 'the bubble column stopped' },
+      { id: 'coral', x: 78, y: 400, r: 36, label: 'the coral changed colour' },
+      { id: 'weed', x: 206, y: 410, r: 32, label: 'the tall seaweed was cropped' },
+      { id: 'chest', x: 495, y: 425, r: 40, label: 'the treasure chest slammed shut' },
+      { id: 'pearl', x: 330, y: 455, r: 26, label: "the clam's pearl is gone" },
+      { id: 'starfish', x: 138, y: 466, r: 24, label: 'the starfish crawled off' },
+      { id: 'cat', x: 255, y: 450, r: 28, label: 'the diving cat surfaced' },
+    ],
+  },
+  {
+    id: 'fairground', name: 'The Fairground', sub: 'a ferris wheel, carousel & popcorn',
+    draw: drawFairground,
+    diffs: [
+      { id: 'cabin', x: 408, y: 96, r: 30, label: 'the top ferris cabin went dark' },
+      { id: 'flag', x: 165, y: 146, r: 26, label: 'the big-top flag vanished' },
+      { id: 'star', x: 66, y: 58, r: 24, label: 'the brightest star went out' },
+      { id: 'sign', x: 148, y: 318, r: 36, label: 'the tent sign was reworded' },
+      { id: 'teddy', x: 62, y: 385, r: 30, label: 'the prize teddy was won' },
+      { id: 'bulb', x: 290, y: 272, r: 24, label: 'a string-light bulb is missing' },
+      { id: 'canopy', x: 379, y: 278, r: 38, label: 'the carousel canopy changed colour' },
+      { id: 'horse', x: 428, y: 380, r: 36, label: 'a carousel horse changed colour' },
+      { id: 'balloon', x: 548, y: 282, r: 28, label: 'a balloon escaped the bunch' },
+      { id: 'umbrella', x: 524, y: 360, r: 32, label: "the popcorn umbrella changed colour" },
+      { id: 'cat', x: 238, y: 458, r: 26, label: 'the fairground cat slipped away' },
     ],
   },
 ];

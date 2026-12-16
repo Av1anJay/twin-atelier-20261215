@@ -16,14 +16,17 @@ export const PANELS = [
 ];
 export const PANEL_RADIUS = 18;
 
-// Difficulty changes how many of a scene's nine planted differences are live,
+// Difficulty changes how many of a scene's planted differences are live,
 // how long the clock runs, and how many hints the player may spend.
+// Zen has no clock at all (seconds: 0) and a deep hint pocket — pure
+// picture-comparing for players who hate being rushed.
 export const DIFFICULTIES = {
-  casual:   { key: 'casual',   label: 'Casual',   diffs: 6, seconds: 270, hints: 5, wrongPenalty: 5 },
-  standard: { key: 'standard', label: 'Standard', diffs: 8, seconds: 190, hints: 3, wrongPenalty: 8 },
-  expert:   { key: 'expert',   label: 'Expert',   diffs: 9, seconds: 150, hints: 2, wrongPenalty: 10 },
+  casual:   { key: 'casual',   label: 'Casual',   diffs: 6,  seconds: 270, hints: 5,  wrongPenalty: 5 },
+  standard: { key: 'standard', label: 'Standard', diffs: 8,  seconds: 190, hints: 3,  wrongPenalty: 8 },
+  expert:   { key: 'expert',   label: 'Expert',   diffs: 10, seconds: 160, hints: 2,  wrongPenalty: 10 },
+  zen:      { key: 'zen',      label: 'Zen',      diffs: 8,  seconds: 0,   hints: 99, wrongPenalty: 0 },
 };
-export const DIFFICULTY_ORDER = ['casual', 'standard', 'expert'];
+export const DIFFICULTY_ORDER = ['casual', 'standard', 'expert', 'zen'];
 
 export const SCORE = {
   findBase: 100,      // multiplied by the streak combo

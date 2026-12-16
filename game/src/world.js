@@ -37,12 +37,16 @@ export function createWorld(seed = 1) {
     // transient feedback, all timestamped in world.now seconds
     now: 0,
     particles: [],
+    popups: [],          // floating score text {x, y, text, col, at} in scene coords
+    confetti: [],        // celebration rain on the complete card {x, y, vx, vy, rot, col, at}
+    completeAt: -10,     // when the last scene finished (drives card animation)
     crosses: [],         // wrong clicks {panel, x, y, at}
     rings: [],           // expanding find rings {x, y, at} in scene coords
     hint: null,          // {x, y, until, diffId}
     shakeUntil: 0,
     lastTickSecond: -1,
     staged: false,       // screenshot staging freezes the clock
+    progress: loadProgress(),
   };
 }
 
@@ -72,8 +76,11 @@ export function startScene(world, sceneIndex) {
   world.crosses = [];
   world.rings = [];
   world.particles = [];
+  world.popups = [];
+  world.confetti = [];
   world.paused = false;
   world.sceneScoreStart = world.score;
+  world.sceneStartedAt = world.now;
   world.lastTickSecond = -1;
   world.screen = SCREENS.PLAY;
   say(world, `${scene(world).name} — find ${world.live.length} differences`);
@@ -96,11 +103,14 @@ function say(world, text) {
 export function update(world, dt) {
   world.now += dt;
   world.particles = world.particles.filter((p) => world.now - p.at < p.life);
+  world.popups = world.popups.filter((p) => world.now - p.at < 1.15);
+  world.confetti = world.confetti.filter((c) => world.now - c.at < 2.6);
   world.crosses = world.crosses.filter((c) => world.now - c.at < 0.9);
   world.rings = world.rings.filter((r) => world.now - r.at < 0.7);
   if (world.hint && world.now > world.hint.until) world.hint = null;
 
   if (world.screen !== SCREENS.PLAY || world.paused || world.staged) return;
+  if (world.timeTotal <= 0) return; // Zen: no clock, ever
   world.timeLeft -= dt;
   const whole = Math.ceil(world.timeLeft);
   if (whole !== world.lastTickSecond) {
@@ -138,6 +148,11 @@ export function clickScene(world, panel, x, y) {
     world.bestStreak = Math.max(world.bestStreak, world.streak);
     const gained = SCORE.findBase * Math.min(world.streak, 5);
     world.score += gained;
+    world.popups.push({
+      x: best.x, y: best.y - 34, at: world.now,
+      text: world.streak >= 2 ? `+${gained}  ×${Math.min(world.streak, 5)}` : `+${gained}`,
+      col: world.streak >= 3 ? '#f2b33d' : '#2fbf71',
+    });
     world.rings.push({ x: best.x, y: best.y, at: world.now });
     burst(world, best.x, best.y);
     if (world.hint && world.hint.diffId === best.id) world.hint = null;
@@ -152,12 +167,13 @@ export function clickScene(world, panel, x, y) {
   world.streak = 0;
   world.score = Math.max(0, world.score + SCORE.wrong);
   const penalty = DIFFICULTIES[world.difficulty].wrongPenalty;
-  world.timeLeft = Math.max(0, world.timeLeft - penalty);
+  if (world.timeTotal > 0) world.timeLeft = Math.max(0, world.timeLeft - penalty);
+  world.popups.push({ x, y: y - 26, at: world.now, text: penalty ? `−${penalty}s` : '✗', col: '#ff8fa3' });
   world.crosses.push({ panel, x, y, at: world.now });
   world.shakeUntil = world.now + 0.35;
   sfx.wrong();
-  say(world, `Not there — minus ${penalty} seconds`);
-  if (world.timeLeft <= 0 && !world.staged) finishScene(world, false);
+  say(world, penalty ? `Not there — minus ${penalty} seconds` : 'Not there — keep looking');
+  if (world.timeTotal > 0 && world.timeLeft <= 0 && !world.staged) finishScene(world, false);
   return 'wrong';
 }
 
@@ -200,7 +216,7 @@ export function useHint(world) {
   };
   world.hintsLeft--;
   world.score = Math.max(0, world.score + SCORE.hint);
-  world.timeLeft = Math.max(1, world.timeLeft - SCORE.hintSeconds);
+  if (world.timeTotal > 0) world.timeLeft = Math.max(1, world.timeLeft - SCORE.hintSeconds);
   sfx.hint();
   say(world, 'Somewhere inside the ring…');
   return true;
@@ -211,11 +227,12 @@ function clamp(v, lo, hi) {
 }
 
 export function finishScene(world, cleared) {
-  const timeBonus = cleared ? Math.round(world.timeLeft) * SCORE.timeBonusPerSecond : 0;
+  const zen = world.timeTotal <= 0;
+  const timeBonus = cleared && !zen ? Math.round(world.timeLeft) * SCORE.timeBonusPerSecond : 0;
   const flawless = cleared && world.mistakes === 0 ? SCORE.flawlessBonus : 0;
   world.score += timeBonus + flawless;
   const accuracy = world.clicks ? (world.clicks - world.mistakes) / world.clicks : 1;
-  const stars = !cleared ? 0 : world.mistakes === 0 && world.timeLeft > world.timeTotal * 0.3 ? 3
+  const stars = !cleared ? 0 : world.mistakes === 0 && (zen || world.timeLeft > world.timeTotal * 0.3) ? 3
     : world.mistakes <= 2 ? 2 : 1;
   world.results.push({
     scene: scene(world).name,
@@ -223,7 +240,8 @@ export function finishScene(world, cleared) {
     cleared,
     found: world.found.size,
     total: world.live.length,
-    secondsUsed: Math.round(world.timeTotal - world.timeLeft),
+    secondsUsed: zen ? Math.round(world.now - (world.sceneStartedAt || world.now))
+      : Math.round(world.timeTotal - world.timeLeft),
     mistakes: world.mistakes,
     accuracy,
     stars,
@@ -232,7 +250,22 @@ export function finishScene(world, cleared) {
     score: world.score - world.sceneScoreStart,
   });
   world.screen = SCREENS.COMPLETE;
+  world.completeAt = world.now;
   world.hint = null;
+  if (cleared) {
+    // confetti rain over the card, seeded so replays look intentional
+    const rng = sceneRng(world.seed + world.score, world.sceneIndex + 40);
+    const cols = ['#e4572e', '#f2b33d', '#2fbf71', '#7fd1c0', '#e87aa1', '#c39bff'];
+    for (let i = 0; i < 90; i++) {
+      world.confetti.push({
+        x: 240 + rng() * 800, y: -20 - rng() * 260,
+        vx: (rng() - 0.5) * 70, vy: 130 + rng() * 150,
+        rot: rng() * Math.PI, spin: (rng() - 0.5) * 9,
+        w: 6 + rng() * 6, col: cols[i % cols.length], at: world.now,
+      });
+    }
+    saveProgress(world, stars);
+  }
   say(world, cleared ? `${scene(world).name} cleared` : 'The clock ran out');
   if (cleared) sfx.complete(); else sfx.timeUp();
 }
@@ -259,3 +292,33 @@ export function formatTime(seconds) {
 }
 
 export { isMuted };
+
+// ---------- persistent progress (best score + stars per scene) ----------
+// Guarded everywhere: the game must still run from file:// or a sandboxed
+// iframe where localStorage throws.
+
+const SAVE_KEY = 'twin-atelier-progress-v1';
+
+export function loadProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return { best: 0, stars: {} };
+    const parsed = JSON.parse(raw);
+    return { best: Number(parsed.best) || 0, stars: parsed.stars || {} };
+  } catch {
+    return { best: 0, stars: {} };
+  }
+}
+
+function saveProgress(world, stars) {
+  try {
+    const progress = loadProgress();
+    const id = scene(world).id;
+    progress.stars[id] = Math.max(progress.stars[id] || 0, stars);
+    progress.best = Math.max(progress.best, world.score);
+    localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+    world.progress = progress;
+  } catch {
+    // private mode / no storage: the run simply is not remembered
+  }
+}

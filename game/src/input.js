@@ -105,8 +105,8 @@ export function attachInput(canvas, world, view) {
       if (world.screen === SCREENS.TITLE) startRun(world, 0);
       else if (world.screen === SCREENS.COMPLETE) nextScene(world);
       else if (world.screen === SCREENS.SUMMARY) startRun(world, 0);
-    } else if (['1', '2', '3'].includes(key) && world.screen === SCREENS.TITLE) {
-      world.difficulty = ['casual', 'standard', 'expert'][Number(key) - 1];
+    } else if (['1', '2', '3', '4'].includes(key) && world.screen === SCREENS.TITLE) {
+      world.difficulty = ['casual', 'standard', 'expert', 'zen'][Number(key) - 1];
     }
   });
 

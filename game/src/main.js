@@ -44,21 +44,24 @@ function stageShot(name) {
     return;
   }
   if (name === 'cover') {
-    // Harbour, expert: four found and ringed on both panels, five still
-    // hiding, streak running, clock comfortable but ticking.
+    // The Fairground, expert: five found and ringed on both panels, five
+    // still hiding, streak running, a score popup mid-rise.
     world.difficulty = 'expert';
-    startRun(world, 0);
-    // pin the exact nine for a stable cover frame, whatever the seed picked
-    const coverIds = ['sun', 'lighthouse', 'sail', 'flag', 'cloud', 'window', 'lantern', 'crate', 'cat'];
-    world.live = SCENES[0].diffs.filter((d) => coverIds.includes(d.id));
-    stageFound(['lighthouse', 'sail', 'lantern', 'cat'], 300);
-    world.streak = 4;
-    world.bestStreak = 4;
-    world.timeLeft = 107;
-    world.message = 'Found it — the dock cat slipped away. 5 to go';
+    startRun(world, 7);
+    // pin the exact ten for a stable cover frame, whatever the seed picked
+    const coverIds = ['cabin', 'flag', 'sign', 'teddy', 'bulb', 'canopy', 'horse', 'balloon', 'umbrella', 'cat'];
+    world.live = SCENES[7].diffs.filter((d) => coverIds.includes(d.id));
+    stageFound(['cabin', 'sign', 'canopy', 'horse', 'cat'], 300);
+    world.streak = 5;
+    world.bestStreak = 5;
+    world.timeLeft = 112;
+    world.message = 'Found it — the fairground cat slipped away. 5 to go';
     world.messageAt = world.now;
     const cat = world.live.find((d) => d.id === 'cat');
-    if (cat) world.rings.push({ x: cat.x, y: cat.y, at: world.now - 0.25 });
+    if (cat) {
+      world.rings.push({ x: cat.x, y: cat.y, at: world.now - 0.25 });
+      world.popups.push({ x: cat.x, y: cat.y - 34, at: world.now - 0.3, text: '+500  ×5', col: '#f2b33d' });
+    }
     return;
   }
   if (name === 'hint') {
@@ -79,10 +82,10 @@ function stageShot(name) {
     return;
   }
   if (name === 'complete') {
-    // Greenhouse cleared with time to spare: the results card over the
-    // fully-ringed pair of paintings.
+    // The Aquarium cleared with time to spare: results card, stars landed,
+    // confetti still falling over the fully-ringed pair of paintings.
     world.difficulty = 'standard';
-    startRun(world, 3);
+    startRun(world, 6);
     world.score = 900;
     stageFound(world.live.map((d) => d.id), 150);
     world.streak = 5;
@@ -91,6 +94,8 @@ function stageShot(name) {
     world.clicks += 1;
     world.timeLeft = 64;
     finishScene(world, true);
+    world.completeAt = world.now - 1.1;
+    for (const c of world.confetti) c.at = world.now - 0.85;
     return;
   }
   // unknown shot name: plain title

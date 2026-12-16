@@ -128,6 +128,7 @@ function drawPanels(g, world, view) {
     g.clip();
     g.drawImage(i === 0 ? paintings.left : paintings.right, x, y);
     drawOverlays(g, world, i, x, y);
+    drawDustMotes(g, world, x, y);
     g.restore();
     // panel caption tab
     rr(g, x + 14, y + PANEL_H - 34, 104, 24, 12, 'rgba(43,33,53,0.78)');
@@ -209,6 +210,16 @@ function drawOverlays(g, world, panelIndex, ox, oy) {
     circ(g, x, y, p.r, p.col);
   }
   g.globalAlpha = 1;
+  // floating score popups rise and fade on both panels
+  for (const p of world.popups) {
+    const t = world.now - p.at;
+    const rise = 46 * (1 - Math.pow(1 - t / 1.15, 2));
+    g.globalAlpha = t < 0.12 ? t / 0.12 : Math.max(0, 1 - (t - 0.55) / 0.6);
+    const size = p.text.length > 5 ? 23 : 26;
+    txt(g, p.text, ox + p.x + 2, oy + p.y - rise + 2, size, 'rgba(20,12,30,0.65)');
+    txt(g, p.text, ox + p.x, oy + p.y - rise, size, p.col);
+  }
+  g.globalAlpha = 1;
   // wrong-click cross, only on the panel that was clicked
   for (const c of world.crosses) {
     if (c.panel !== panelIndex) continue;
@@ -229,6 +240,21 @@ function drawOverlays(g, world, panelIndex, ox, oy) {
     g.stroke();
     g.globalAlpha = 1;
   }
+}
+
+// Golden dust motes drifting through the gallery light. Identical on both
+// panels (same seed, same phase) so the ambience can never be mistaken for
+// a difference — it is the room, not the painting.
+function drawDustMotes(g, world, ox, oy) {
+  for (let i = 0; i < 22; i++) {
+    const speed = 6 + (i % 5) * 2.4;
+    const x = ((i * 137) % PANEL_W) + Math.sin(world.now * 0.35 + i * 1.7) * 14;
+    const y = PANEL_H - ((world.now * speed + i * 61) % (PANEL_H + 30)) + 8;
+    const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(world.now * 1.3 + i * 2.1));
+    g.globalAlpha = 0.20 * twinkle;
+    circ(g, ox + x, oy + y, 1.6 + (i % 3) * 0.7, '#ffe9b0');
+  }
+  g.globalAlpha = 1;
 }
 
 // Hold the mouse down on a panel: a brass-rimmed loupe magnifies 2.1x.
@@ -333,21 +359,25 @@ function drawHud(g, world, view) {
     txt(g, world.mistakes ? `${world.mistakes} wrong click${world.mistakes > 1 ? 's' : ''}` : 'no wrong clicks yet',
       1240, 89, 13.5, '#a893c4', 'right');
   }
-  // timer: a full-width bar that drains, shifts colour and pulses late
-  const frac = Math.max(0, world.timeLeft / world.timeTotal);
+  // timer: a full-width bar that drains, shifts colour and pulses late.
+  // Zen replaces the clock with a calm full bar — nothing is draining.
+  const zen = world.timeTotal <= 0;
+  const frac = zen ? 1 : Math.max(0, world.timeLeft / world.timeTotal);
   const barX = 36;
   const barW = W - 72;
   rr(g, barX, 626, barW, 16, 8, 'rgba(255,243,218,0.14)');
-  const col = frac > 0.45 ? '#2fbf71' : frac > 0.2 ? '#f2b33d' : '#d7263d';
+  const col = zen ? '#1d7874' : frac > 0.45 ? '#2fbf71' : frac > 0.2 ? '#f2b33d' : '#d7263d';
   if (frac > 0) rr(g, barX, 626, Math.max(16, barW * frac), 16, 8, col);
   const clockPulse = urgent ? 1 + Math.sin(world.now * 7) * 0.08 : 1;
   g.save();
   g.translate(W / 2, 634);
   g.scale(clockPulse, clockPulse);
-  txt(g, `⏱ ${formatTime(world.timeLeft)}`, 0, 1, 17, urgent ? '#ffffff' : '#2b2135');
+  txt(g, zen ? '☮ Zen — no clock, just looking' : `⏱ ${formatTime(world.timeLeft)}`,
+    0, 1, 17, urgent ? '#ffffff' : '#2b2135');
   g.restore();
   // bottom controls + message
-  button(g, view, 'hint', 36, 656, 168, 44, `💡 Hint (${world.hintsLeft})`, {
+  button(g, view, 'hint', 36, 656, 168, 44,
+    `💡 Hint (${world.hintsLeft > 20 ? '∞' : world.hintsLeft})`, {
     fill: world.hintsLeft > 0 ? '#1d7874' : '#4a3a5e',
     fg: world.hintsLeft > 0 ? '#ffffff' : '#a893c4',
   });
@@ -378,10 +408,13 @@ function drawPaused(g, world, view) {
 
 function drawTitle(g, world, view) {
   txt(g, 'TWIN ATELIER', W / 2, 78, 64, '#fff3da', 'center', 700, FONT);
-  txt(g, 'six pairs of paintings · one of each pair is lying', W / 2, 122, 19, '#f2b33d', 'center', 400, FONT);
+  txt(g, 'eight pairs of paintings · one of each pair is lying', W / 2, 122, 19, '#f2b33d', 'center', 400, FONT);
+  if (world.progress && world.progress.best > 0) {
+    txt(g, `★ best score ${world.progress.best.toLocaleString('en-US')}`, W / 2, 146, 15, '#c9b8dd', 'center', 600, FONT);
+  }
   // the two harbour paintings, gallery-hung, as a promise of the game
-  const mini = { w: 400, h: 340 };
-  const y = 148;
+  const mini = { w: 400, h: 330 };
+  const y = 160;
   [[W / 2 - mini.w - 18, thumbnail(0)], [W / 2 + 18, paintSceneCachedTwin()]].forEach(([x, img]) => {
     rr(g, x - 6, y - 6, mini.w + 12, mini.h + 12, 14, '#8a6a3b');
     rr(g, x - 2, y - 2, mini.w + 4, mini.h + 4, 11, '#c9a45c');
@@ -396,19 +429,20 @@ function drawTitle(g, world, view) {
   txt(g, '≠', W / 2, y + mini.h / 2 + 2, 34, '#ffffff');
   txt(g, 'Click a difference in either picture to mark it on both. Wrong clicks cost time. Pick a scene below, or press Enter for the full tour.',
     W / 2, 522, 16.5, '#e8dcc8', 'center', 400, FONT);
-  // difficulty pills
+  // difficulty pills (Zen: no clock, deep hint pocket)
   DIFFICULTY_ORDER.forEach((key, i) => {
     const d = DIFFICULTIES[key];
-    const x = W / 2 - 330 + i * 224;
+    const x = W / 2 - 446 + i * 226;
     const active = world.difficulty === key;
-    button(g, view, `difficulty:${key}`, x, 544, 212, 46,
-      `${d.label} · ${d.diffs} diffs · ${formatTime(d.seconds)}`,
+    button(g, view, `difficulty:${key}`, x, 544, 214, 46,
+      key === 'zen' ? `Zen · ${d.diffs} diffs · no clock`
+        : `${d.label} · ${d.diffs} diffs · ${formatTime(d.seconds)}`,
       { fill: active ? '#e4572e' : '#4a3a5e', fg: '#fff3da', size: 15.5, ring: active ? '#f2b33d' : null });
   });
-  // scene select cards
+  // scene select cards, with the stars you have earned on each painting
   SCENES.forEach((s, i) => {
-    const w = 188;
-    const x = 52 + i * (w + 10);
+    const w = 140;
+    const x = 44 + i * (w + 9);
     const yy = 606;
     const hover = view.mx >= x && view.mx <= x + w && view.my >= yy && view.my <= yy + 92;
     rr(g, x - 3, yy - 3, w + 6, 98, 10, hover ? '#f2b33d' : '#8a6a3b');
@@ -417,10 +451,14 @@ function drawTitle(g, world, view) {
     g.roundRect(x, yy, w, 92, 8);
     g.clip();
     g.drawImage(thumbnail(i), x, yy, w, 92);
-    g.fillStyle = 'rgba(43,33,53,0.72)';
-    g.fillRect(x, yy + 62, w, 30);
+    g.fillStyle = 'rgba(43,33,53,0.78)';
+    g.fillRect(x, yy + 56, w, 36);
     g.restore();
-    txt(g, `${i + 1}. ${s.name}`, x + w / 2, yy + 78, 14.5, '#fff3da');
+    txt(g, `${i + 1}. ${s.name}`, x + w / 2, yy + 68, 13, '#fff3da');
+    const earned = (world.progress && world.progress.stars[s.id]) || 0;
+    for (let sIdx = 0; sIdx < 3; sIdx++) {
+      star(g, x + w / 2 - 22 + sIdx * 22, yy + 85, 8, sIdx < earned ? '#f2b33d' : 'rgba(255,243,218,0.35)');
+    }
     view.buttons.push({ id: `scene:${i}`, x, y: yy, w, h: 92 });
   });
 }
@@ -448,8 +486,13 @@ function drawComplete(g, world, view) {
   const cx = W / 2;
   txt(g, r.cleared ? 'Scene complete!' : 'Time up!', cx, y + 58, 42, '#2b2135', 'center', 700, FONT);
   txt(g, `${r.scene} — ${r.found} of ${r.total} differences found`, cx, y + 98, 18, '#6e5a7e', 'center', 400, FONT);
+  // stars pop in one by one, overshooting a little as they land
+  const cardAge = world.now - (world.completeAt || 0);
   for (let i = 0; i < 3; i++) {
-    star(g, cx - 64 + i * 64, y + 148, 30, i < r.stars ? '#f2b33d' : '#ddd2c2');
+    const t = Math.max(0, Math.min(1, (cardAge - 0.25 - i * 0.28) / 0.32));
+    const pop = t === 0 ? 0 : 1 + Math.sin(t * Math.PI) * 0.45;
+    if (i < r.stars && t > 0) star(g, cx - 64 + i * 64, y + 148, 30 * pop, '#f2b33d');
+    else star(g, cx - 64 + i * 64, y + 148, 30, '#ddd2c2');
   }
   const rows = [
     ['Time', `${formatTime(r.secondsUsed)} used${r.cleared ? ` · +${r.timeBonus} time bonus` : ''}`],
@@ -483,7 +526,7 @@ function drawSummary(g, world, view) {
   txt(g, `${world.score.toLocaleString('en-US')} points · ${totalStars} of ${SCENES.length * 3} stars · best streak ×${Math.min(world.bestStreak, 5)}`,
     cx, y + 96, 18, '#6e5a7e', 'center', 400, FONT);
   world.results.forEach((r, i) => {
-    const yy = y + 140 + i * 40;
+    const yy = y + 132 + i * 36;
     txt(g, r.scene, x + 56, yy, 17, '#2b2135', 'left');
     for (let sIdx = 0; sIdx < 3; sIdx++) star(g, x + 330 + sIdx * 30, yy, 13, sIdx < r.stars ? '#f2b33d' : '#ddd2c2');
     txt(g, r.cleared ? `${r.found}/${r.total} · ${formatTime(r.secondsUsed)}` : `${r.found}/${r.total} · time up`,
@@ -492,6 +535,23 @@ function drawSummary(g, world, view) {
   const by = y + 520 - 78;
   button(g, view, 'again', cx - 250, by, 240, 54, '↺  Play again', { fill: '#e4572e', fg: '#fff', size: 19 });
   button(g, view, 'title', cx + 10, by, 240, 54, '⌂  Scenes', { size: 19 });
+}
+
+function drawConfetti(g, world) {
+  for (const c of world.confetti) {
+    const t = world.now - c.at;
+    const x = c.x + c.vx * t + Math.sin(t * 5 + c.rot) * 16;
+    const y = c.y + c.vy * t;
+    if (y > H + 20) continue;
+    g.save();
+    g.translate(x, y);
+    g.rotate(c.rot + c.spin * t);
+    g.globalAlpha = Math.max(0, 1 - t / 2.6);
+    g.fillStyle = c.col;
+    g.fillRect(-c.w / 2, -c.w / 4, c.w, c.w / 2);
+    g.restore();
+  }
+  g.globalAlpha = 1;
 }
 
 // ---------- entry point ----------
@@ -508,4 +568,5 @@ export function render(g, world, view) {
   if (world.screen === SCREENS.COMPLETE) drawComplete(g, world, view);
   else if (world.screen === SCREENS.SUMMARY) drawSummary(g, world, view);
   else if (world.paused) drawPaused(g, world, view);
+  drawConfetti(g, world);
 }
